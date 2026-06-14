@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klaviyo Flow & Template Builder — Parvesh Bhatia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --ivory:#FBFAF6;--paper:#F4EFE3;--gold:#B8902E;--gold-soft:#C8A24B;
+    --gold-pale:#E8D9AE;--ink:#1C1A16;--ash:#8A8275;--line:#E4DCC8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:radial-gradient(125% 120% at 50% 0%,#FFFDF8 0%,#FBFAF6 46%,#F2EBDA 120%);
+    color:var(--ink);font-family:'Jost',sans-serif;font-weight:300;-webkit-font-smoothing:antialiased;
+  }
+
+  /* Deck — 3D depth transitions between pages */
+  #deck{position:relative;z-index:2;height:100vh;width:100vw;overflow:hidden;perspective:1900px}
+  #track{position:relative;height:100%;width:100%;transform-style:preserve-3d}
+  .slide{
+    position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:8vh 9vw;backface-visibility:hidden;will-change:transform,opacity;opacity:0;
+    transition:transform 1.05s cubic-bezier(.62,.03,.2,1),opacity .9s ease;
+  }
+  .eyebrow{font-family:'Jost';font-weight:500;font-size:.72rem;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--gold);margin-bottom:1.6rem;display:flex;align-items:center;gap:.9rem}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--gold)}
+  h1{font-family:'Cormorant Garamond';font-weight:500;line-height:1.02;letter-spacing:-.01em}
+  h2{font-family:'Cormorant Garamond';font-weight:500;font-size:clamp(2.2rem,4.4vw,3.7rem);line-height:1.05;letter-spacing:-.01em;margin-bottom:1.4rem}
+  .lede{font-size:clamp(1rem,1.5vw,1.22rem);color:var(--ash);max-width:46ch;line-height:1.7;font-weight:300}
+  .gold-word{color:var(--gold);font-style:italic}
+
+  .cover h1{font-size:clamp(3rem,7.6vw,6.4rem)}
+  .cover .sig{margin-top:2.6rem;display:flex;align-items:center;gap:1.1rem}
+  .cover .sig .nm{font-family:'Cormorant Garamond';font-size:1.55rem;font-style:italic;color:var(--ink)}
+  .cover .sig .rule{width:46px;height:1px;background:var(--gold)}
+  .cover .sub{margin-top:.4rem;font-size:.82rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ash)}
+
+  .fitgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.6rem 3.2rem;max-width:880px;margin-top:.6rem}
+  .fititem{border-top:1px solid var(--line);padding-top:1.1rem}
+  .fititem .n{font-family:'Cormorant Garamond';font-size:1.1rem;color:var(--gold);font-style:italic}
+  .fititem .t{font-family:'Cormorant Garamond';font-size:1.6rem;margin:.15rem 0 .3rem;line-height:1.1}
+  .fititem .d{font-size:.92rem;color:var(--ash);line-height:1.55}
+
+  .engine{flex-direction:row;align-items:center;gap:3vw;padding-right:4vw}
+  .engine .copy{flex:0 0 34%;max-width:420px}
+  .stage{flex:1;height:78vh;position:relative;min-width:0}
+  #flow3d{width:100%;height:100%;display:block}
+  .stat-row{display:flex;gap:2.4rem;margin-top:2rem}
+  .stat .v{font-family:'Cormorant Garamond';font-size:2.5rem;color:var(--gold);line-height:1}
+  .stat .l{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);margin-top:.35rem}
+  .hint{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ash);opacity:.8}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:.6rem}
+  .step{position:relative;padding-top:1.4rem;border-top:1px solid var(--line)}
+  .step .num{font-family:'Cormorant Garamond';font-style:italic;font-size:1.05rem;color:var(--gold)}
+  .step .tt{font-family:'Cormorant Garamond';font-size:1.5rem;margin:.3rem 0 .5rem;line-height:1.1}
+  .step .meta{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-soft);margin-bottom:.5rem}
+  .step .dd{font-size:.88rem;color:var(--ash);line-height:1.55}
+  .note{margin-top:2.2rem;font-style:italic;font-family:'Cormorant Garamond';font-size:1.25rem;color:var(--ink);max-width:70ch}
+  .note span{color:var(--gold)}
+
+  #frame{position:fixed;inset:0;z-index:3;pointer-events:none}
+  .corner{position:absolute;width:46px;height:46px;border:1px solid var(--gold);opacity:.55}
+  .corner.tl{top:34px;left:34px;border-right:0;border-bottom:0}
+  .corner.tr{top:34px;right:34px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:34px;left:34px;border-right:0;border-top:0}
+  .corner.br{bottom:34px;right:34px;border-left:0;border-top:0}
+
+  #nav{position:fixed;z-index:5;bottom:42px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1.4rem;pointer-events:auto}
+  .arrow{width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);background:rgba(251,250,246,.7);
+    backdrop-filter:blur(4px);cursor:pointer;color:var(--gold);font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.25s}
+  .arrow:hover{background:var(--gold);color:#fff}
+  .arrow:disabled{opacity:.25;cursor:default}
+  .arrow:disabled:hover{background:rgba(251,250,246,.7);color:var(--gold)}
+  .dots{display:flex;gap:.6rem}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer;transition:.3s}
+  .dot.active{background:var(--gold);transform:scale(1.35)}
+  #counter{position:fixed;z-index:5;top:40px;right:46px;font-family:'Cormorant Garamond';font-size:1rem;color:var(--ash);letter-spacing:.05em;pointer-events:none}
+  #counter b{color:var(--gold);font-style:italic;font-weight:500}
+  #brand{position:fixed;z-index:5;top:40px;left:46px;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--ash);pointer-events:none}
+
+  @media (max-width:820px){
+    .slide{padding:9vh 8vw}
+    .fitgrid,.steps{grid-template-columns:1fr;gap:1.1rem}
+    .engine{flex-direction:column;gap:1.5rem}
+    .engine .copy{flex:none;max-width:none}
+    .stage{height:46vh;width:100%}
+    .corner{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div id="brand">Klaviyo Consultant</div>
+<div id="counter"><b id="cnum">01</b> / 05</div>
+
+<div id="deck">
+  <div id="track">
+
+    <!-- 01 COVER -->
+    <section class="slide cover">
+      <div class="eyebrow">Email &amp; Retention · Klaviyo</div>
+      <h1>Building flows that<br><span class="gold-word">drive revenue</span></h1>
+      <div class="sig"><span class="rule"></span><span class="nm">Parvesh Bhatia</span></div>
+      <div class="sub">A walkthrough of how I design Klaviyo flows &amp; templates</div>
+    </section>
+
+    <!-- 02 FIT -->
+    <section class="slide">
+      <div class="eyebrow">Why I'm a fit</div>
+      <h2>Built for this role</h2>
+      <div class="fitgrid">
+        <div class="fititem"><div class="n">i.</div><div class="t">Hands-on with Klaviyo</div><div class="d">Flows, segmentation, campaigns and deliverability — owned end to end.</div></div>
+        <div class="fititem"><div class="n">ii.</div><div class="t">E-commerce depth</div><div class="d">Years across Shopify and multi-market storefronts in India &amp; the Gulf.</div></div>
+        <div class="fititem"><div class="n">iii.</div><div class="t">Luxury sensibility</div><div class="d">From a French designer brand — I balance conversion with brand positioning.</div></div>
+        <div class="fititem"><div class="n">iv.</div><div class="t">Consultant-ready</div><div class="d">Client-facing, outcome-led, comfortable diagnosing and prioritising fast.</div></div>
+      </div>
+    </section>
+
+    <!-- 03 ENGINE + 3D -->
+    <section class="slide engine">
+      <div class="copy">
+        <div class="eyebrow">The engine</div>
+        <h2>What a flow is</h2>
+        <p class="lede">An automated, behaviour-triggered sequence — the logic that quietly does most of the heavy lifting in email revenue.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="v">~41%</div><div class="l">of email revenue</div></div>
+          <div class="stat"><div class="v">~5%</div><div class="l">of total sends</div></div>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="flow3d"></canvas>
+        <div class="hint">Drag to rotate</div>
+      </div>
+    </section>
+
+    <!-- 04 BUILD A FLOW -->
+    <section class="slide">
+      <div class="eyebrow">Step by step · Abandoned checkout</div>
+      <h2>How I build a flow</h2>
+      <div class="steps">
+        <div class="step"><div class="num">01</div><div class="meta">Trigger</div><div class="tt">Checkout started</div><div class="dd">High-intent shoppers who almost bought. Exit anyone who completes the purchase.</div></div>
+        <div class="step"><div class="num">02</div><div class="meta">+ 1 hour</div><div class="tt">Gentle reminder</div><div class="dd">Show the cart, one clear button back. No discount — most just got distracted.</div></div>
+        <div class="step"><div class="num">03</div><div class="meta">+ 24 hours</div><div class="tt">Reassure</div><div class="dd">Reviews, returns and shipping confidence. Persuade, still no markdown.</div></div>
+        <div class="step"><div class="num">04</div><div class="meta">+ 48 hours</div><div class="tt">Final nudge</div><div class="dd">A small incentive with light urgency, held to the last email only.</div></div>
+      </div>
+      <p class="note">For a luxury brand I lean on <span>free shipping or exclusivity</span> over heavy discounts — protecting the positioning while still recovering the sale.</p>
+    </section>
+
+    <!-- 05 BUILD A TEMPLATE -->
+    <section class="slide">
+      <div class="eyebrow">Step by step · Email template</div>
+      <h2>How I build a template</h2>
+      <div class="steps">
+        <div class="step"><div class="num">01</div><div class="meta">Foundation</div><div class="tt">Brand kit</div><div class="dd">Logo, fonts and colours set once, so every send looks unmistakably on-brand.</div></div>
+        <div class="step"><div class="num">02</div><div class="meta">Build</div><div class="tt">Blocks + code</div><div class="dd">Drag-and-drop for speed; hand-edit HTML/CSS for custom sections and fixes.</div></div>
+        <div class="step"><div class="num">03</div><div class="meta">Personalise</div><div class="tt">Dynamic blocks</div><div class="dd">Product recommendations rendered per recipient from their own behaviour.</div></div>
+        <div class="step"><div class="num">04</div><div class="meta">Quality</div><div class="tt">Test &amp; ship</div><div class="dd">Mobile-responsive, checked across Gmail and Outlook before it goes live.</div></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="frame">
+  <span class="corner tl"></span><span class="corner tr"></span>
+  <span class="corner bl"></span><span class="corner br"></span>
+</div>
+
+<div id="nav">
+  <button class="arrow" id="prev" aria-label="Previous">&#8592;</button>
+  <div class="dots" id="dots"></div>
+  <button class="arrow" id="next" aria-label="Next">&#8594;</button>
+</div>
+
+<script>
+/* ---------- 3D page transitions ---------- */
+const track=document.getElementById('track');
+const slides=[...document.querySelectorAll('.slide')];
+const total=slides.length;
+const dotsEl=document.getElementById('dots');
+const cnum=document.getElementById('cnum');
+let i=0;
+
+slides.forEach((_,k)=>{const d=document.createElement('span');d.className='dot'+(k===0?' active':'');d.onclick=()=>go(k);dotsEl.appendChild(d);});
+const dots=[...dotsEl.children];
+
+function place(){
+  slides.forEach((s,k)=>{
+    const off=k-i;
+    let t,o,pe,z;
+    if(off===0){ t='translateX(0) translateZ(0) rotateY(0deg)'; o=1; pe='auto'; z=3; }
+    else if(off>0){ t='translateX(62%) translateZ(-560px) rotateY(-34deg)'; o=0; pe='none'; z=1; }
+    else{ t='translateX(-62%) translateZ(-560px) rotateY(34deg)'; o=0; pe='none'; z=1; }
+    s.style.transform=t; s.style.opacity=o; s.style.pointerEvents=pe; s.style.zIndex=z;
+  });
+}
+function go(n){
+  i=Math.max(0,Math.min(total-1,n));
+  place();
+  dots.forEach((d,k)=>d.classList.toggle('active',k===i));
+  cnum.textContent=String(i+1).padStart(2,'0');
+  document.getElementById('prev').disabled=i===0;
+  document.getElementById('next').disabled=i===total-1;
+}
+document.getElementById('prev').onclick=()=>go(i-1);
+document.getElementById('next').onclick=()=>go(i+1);
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='PageDown')go(i+1);
+  if(e.key==='ArrowLeft'||e.key==='PageUp')go(i-1);
+});
+go(0);
+
+/* ---------- 3D Klaviyo flow (static — drag to inspect) ---------- */
+(function(){
+  const cv=document.getElementById('flow3d');
+  const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(42,1,.1,100);
+  cam.position.set(0,1.4,17);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0xcdaf6e,1.0));
+  const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(6,9,8);scene.add(dl);
+  const pl=new THREE.PointLight(0xffe6a8,0.9,60);pl.position.set(-8,4,6);scene.add(pl);
+
+  const group=new THREE.Group();scene.add(group);
+  group.rotation.x=0.12;
+
+  const labels=['Trigger','Email · 1 hr','Wait 24 hrs','Email · 24 hr','Email · 48 hr'];
+  const xs=[-7.2,-3.6,0,3.6,7.2], ys=[1.6,-1.0,1.4,-1.0,1.6], zs=[0,1.4,-1.4,1.4,0];
+  const nodes=[];
+
+  const gold=new THREE.MeshStandardMaterial({color:0xC2992F,metalness:.65,roughness:.32,emissive:0x4a380f,emissiveIntensity:.35});
+  const goldHot=new THREE.MeshStandardMaterial({color:0xD8B45A,metalness:.55,roughness:.3,emissive:0x6b5018,emissiveIntensity:.5});
+
+  function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  function makeLabel(text){
+    const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');
+    x.fillStyle='rgba(251,250,246,0.96)';roundRect(x,16,30,480,100,26);x.fill();
+    x.lineWidth=3;x.strokeStyle='#B8902E';roundRect(x,16,30,480,100,26);x.stroke();
+    x.fillStyle='#1C1A16';x.font='600 52px Jost, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,82);
+    const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sp.scale.set(3.4,1.06,1);return sp;
+  }
+
+  for(let k=0;k<5;k++){
+    const isEmail=labels[k].indexOf('Email')===0;
+    const geo=isEmail?new THREE.BoxGeometry(1.5,1.05,1.5):new THREE.SphereGeometry(.82,32,32);
+    const mesh=new THREE.Mesh(geo,k%2?goldHot:gold);
+    mesh.position.set(xs[k],ys[k],zs[k]);group.add(mesh);
+    const lab=makeLabel(labels[k]);lab.position.set(xs[k],ys[k]+1.6,zs[k]);group.add(lab);
+    nodes.push(mesh);
+  }
+
+  const curve=new THREE.CatmullRomCurve3(nodes.map(n=>n.position.clone()));
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,120,.075,10,false),
+    new THREE.MeshStandardMaterial({color:0xC8A24B,metalness:.4,roughness:.4,emissive:0x8a6a1e,emissiveIntensity:.45}));
+  group.add(tube);
+
+  function size(){
+    const w=cv.clientWidth||cv.parentElement.clientWidth,h=cv.clientHeight||cv.parentElement.clientHeight;
+    renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  }
+  size();addEventListener('resize',size);setTimeout(size,400);
+
+  let targetRot=-0.32, curRot=-0.32, dragging=false, lastX=0;
+  cv.style.cursor='grab';
+  cv.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;cv.style.cursor='grabbing';cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(dragging){const dx=e.clientX-lastX;lastX=e.clientX;targetRot+=dx*0.006;}});
+  cv.addEventListener('pointerup',()=>{dragging=false;cv.style.cursor='grab';});
+
+  (function loop(){requestAnimationFrame(loop);curRot+=(targetRot-curRot)*0.09;group.rotation.y=curRot;renderer.render(scene,cam);})();
+})();
+</script>
+</body>
+</html>
